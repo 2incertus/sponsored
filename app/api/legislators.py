@@ -157,12 +157,36 @@ async def get_legislator(bioguide_id: str):
         bioguide_id,
     )
 
+    # Get ideology score
+    ideology = await fetchrow(
+        """
+        SELECT nominate_dim1, nominate_dim2, nokken_poole_dim1, num_votes
+        FROM ideology_scores
+        WHERE bioguide_id = $1
+        ORDER BY congress DESC LIMIT 1
+        """,
+        bioguide_id,
+    )
+
+    # Get committee assignments
+    committees = await fetch(
+        """
+        SELECT committee_id, committee_name, rank, is_chair, is_ranking_member
+        FROM committee_assignments
+        WHERE bioguide_id = $1
+        ORDER BY rank ASC
+        """,
+        bioguide_id,
+    )
+
     return {
         "legislator": dict(legislator),
         "scores": dict(scores) if scores else None,
         "industry_scores": [dict(r) for r in industry_scores],
         "top_contributors": [dict(r) for r in top_contributors],
         "recent_votes": [dict(r) for r in recent_votes],
+        "ideology": dict(ideology) if ideology else None,
+        "committees": [dict(r) for r in committees],
     }
 
 

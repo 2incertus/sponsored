@@ -22,7 +22,7 @@ async def get_pool() -> asyncpg.Pool:
             DATABASE_URL,
             min_size=2,
             max_size=10,
-            command_timeout=60,
+            command_timeout=120,
         )
     return _pool
 
@@ -36,10 +36,17 @@ async def close_pool():
 
 
 async def init_db():
-    """Initialize database schema."""
+    """Initialize database schema (skip if tables already exist)."""
     pool = await get_pool()
-    schema_sql = SCHEMA_PATH.read_text()
     async with pool.acquire() as conn:
+        # Check if main table exists -- if so, schema is already initialized
+        exists = await conn.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name = 'legislators')"
+        )
+        if exists:
+            logger.info("Database schema already exists, skipping init")
+            return
+        schema_sql = SCHEMA_PATH.read_text()
         await conn.execute(schema_sql)
     logger.info("Database schema initialized")
 
