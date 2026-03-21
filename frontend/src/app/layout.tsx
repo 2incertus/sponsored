@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://sponsored.library.icu"),
   title: "SPONSORED -- Who Bought Your Politicians?",
   description:
     "See which industries fund your elected officials and how that money correlates with their votes. Open source. No ads. No paywall.",

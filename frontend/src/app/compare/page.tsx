@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { NascarCard } from "@/components/nascar-card";
 import { formatMoney } from "@/lib/api";
@@ -27,6 +27,14 @@ interface LegislatorProfile {
 }
 
 export default function ComparePage() {
+  return (
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-12 text-neutral-500">Loading...</div>}>
+      <CompareContent />
+    </Suspense>
+  );
+}
+
+function CompareContent() {
   const searchParams = useSearchParams();
   const [leftId, setLeftId] = useState(searchParams.get("left") || "");
   const [rightId, setRightId] = useState(searchParams.get("right") || "");
