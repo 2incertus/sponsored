@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { ScoreBadge } from "@/components/score-badge";
 import { ReceiptCard } from "@/components/receipt-card";
-import { NascarCard } from "@/components/nascar-card";
+import { NascarSuit } from "@/components/nascar-suit";
 
 interface LegislatorProfile {
   legislator: {
@@ -22,6 +22,7 @@ interface LegislatorProfile {
     district: string | null;
     chamber: string;
     in_office: boolean;
+    photo_url: string | null;
   };
   scores: {
     weighted_alignment_pct: number;
@@ -226,19 +227,26 @@ export default function LegislatorPage() {
       {/* Tab Content */}
       {activeTab === "nascar" && (
         <div className="py-8 flex flex-col items-center gap-8">
-          <NascarCard
+          <NascarSuit
             name={`${leg.first_name} ${leg.last_name}`}
             party={leg.party}
             state={leg.state}
             district={leg.district}
             chamber={leg.chamber as "house" | "senate"}
+            photoUrl={leg.photo_url}
             payToPlayScore={scores?.weighted_alignment_pct ?? null}
             totalContributions={scores?.total_contributions ?? 0}
-            patches={industry_scores.slice(0, 12).map((ind) => ({
-              industry: ind.industry_name,
-              amount: ind.total_contributions,
-              alignmentPct: ind.alignment_pct,
-            }))}
+            patches={industry_scores.length > 0
+              ? industry_scores.slice(0, 12).map((ind) => ({
+                  industry: ind.industry_name,
+                  amount: ind.total_contributions,
+                  alignmentPct: ind.alignment_pct,
+                }))
+              : top_contributors.slice(0, 12).map((c) => ({
+                  industry: c.contributor_employer,
+                  amount: c.total,
+                }))
+            }
           />
           <div className="flex gap-3">
             <button
