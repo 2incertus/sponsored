@@ -48,11 +48,21 @@ async def leaderboard(
             params.append(chamber.lower())
             idx += 1
         if search:
-            conditions.append(
-                f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
-            )
-            params.append(f"%{search}%")
-            idx += 1
+            words = search.strip().split()
+            if len(words) == 1:
+                conditions.append(
+                    f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
+                )
+                params.append(f"%{words[0]}%")
+                idx += 1
+            else:
+                # Multi-word: match full name or each word against first/last
+                conditions.append(
+                    f"(l.first_name || ' ' || l.last_name ILIKE ${idx}"
+                    f" OR l.last_name || ', ' || l.first_name ILIKE ${idx})"
+                )
+                params.append(f"%{search.strip()}%")
+                idx += 1
 
         where = " AND ".join(conditions)
 
@@ -114,11 +124,21 @@ async def leaderboard(
             params.append(chamber.lower())
             idx += 1
         if search:
-            conditions.append(
-                f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
-            )
-            params.append(f"%{search}%")
-            idx += 1
+            words = search.strip().split()
+            if len(words) == 1:
+                conditions.append(
+                    f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
+                )
+                params.append(f"%{words[0]}%")
+                idx += 1
+            else:
+                # Multi-word: match full name or each word against first/last
+                conditions.append(
+                    f"(l.first_name || ' ' || l.last_name ILIKE ${idx}"
+                    f" OR l.last_name || ', ' || l.first_name ILIKE ${idx})"
+                )
+                params.append(f"%{search.strip()}%")
+                idx += 1
 
         where = " AND ".join(conditions)
 

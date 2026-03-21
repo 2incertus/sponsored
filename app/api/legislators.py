@@ -46,8 +46,18 @@ async def list_legislators(
         idx += 1
 
     if search:
-        conditions.append(f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})")
-        params.append(f"%{search}%")
+        words = search.strip().split()
+        if len(words) == 1:
+            conditions.append(
+                f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
+            )
+            params.append(f"%{words[0]}%")
+        else:
+            conditions.append(
+                f"(l.first_name || ' ' || l.last_name ILIKE ${idx}"
+                f" OR l.last_name || ', ' || l.first_name ILIKE ${idx})"
+            )
+            params.append(f"%{search.strip()}%")
         idx += 1
 
     where = "WHERE " + " AND ".join(conditions) if conditions else ""
