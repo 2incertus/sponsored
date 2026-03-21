@@ -1,6 +1,5 @@
 """Tests for FastAPI API endpoints."""
 
-import pytest
 
 
 def test_health_endpoint_format():

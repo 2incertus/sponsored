@@ -1,8 +1,7 @@
 """Tests for OpenFEC API sync module."""
 
-import pytest
 
-from etl.fec_sync import _classify_contribution, _safe_decimal, _safe_date
+from etl.fec_sync import _classify_contribution, _safe_date, _safe_decimal
 
 
 def test_classify_individual():

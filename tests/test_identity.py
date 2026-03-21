@@ -1,6 +1,5 @@
 """Tests for identity resolver ETL module."""
 
-import pytest
 
 # Import will be available after the agent writes the module
 # For now test the parsing logic

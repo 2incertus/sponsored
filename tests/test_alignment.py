@@ -1,9 +1,8 @@
 """Tests for Pay to Play alignment calculator."""
 
-import pytest
 from decimal import Decimal
 
-from etl.alignment import _confidence_level, _safe_pct, _ALIGNMENT_MAP
+from etl.alignment import _ALIGNMENT_MAP, _confidence_level, _safe_pct
 
 
 def test_confidence_low():

@@ -2,7 +2,6 @@
 
 import os
 
-
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://sponsored:sponsored_pwd_change_me@localhost:5433/sponsored",

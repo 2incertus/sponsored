@@ -9,7 +9,6 @@ This provides the critical link between industry money and specific legislation.
 
 import csv
 import logging
-from io import StringIO
 from pathlib import Path
 
 import asyncpg
@@ -81,7 +80,7 @@ async def _insert_filings_batch(
     conn: asyncpg.Connection, batch: list[tuple]
 ) -> int:
     """Insert a batch of lobbying filings."""
-    result = await conn.executemany(
+    await conn.executemany(
         """
         INSERT INTO lobbying_filings (
             registrant_name, client_name, crp_industry_code,

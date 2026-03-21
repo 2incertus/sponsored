@@ -1,8 +1,7 @@
 """Tests for lobbying data ETL module."""
 
-import pytest
 
-from etl.lobbying import parse_bill_reference, parse_amount
+from etl.lobbying import parse_amount, parse_bill_reference
 
 
 class TestParseBillReference:

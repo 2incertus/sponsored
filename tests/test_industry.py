@@ -1,6 +1,5 @@
 """Tests for industry taxonomy loader."""
 
-import pytest
 
 
 def test_parse_crp_line():

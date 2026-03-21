@@ -1,6 +1,5 @@
 """Tests for Congress votes sync module."""
 
-import pytest
 
 from etl.congress_votes import _make_bill_id, _parse_date
 
