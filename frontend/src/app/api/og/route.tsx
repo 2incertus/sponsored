@@ -1,9 +1,10 @@
 import { ImageResponse } from "@vercel/og";
 import { NextRequest } from "next/server";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8940";
+// Use internal Docker URL for server-side fetches, public URL for edge
+const API_BASE = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8940";
 
 function scoreColorHex(score: number | null): string {
   if (score === null) return "#737373";

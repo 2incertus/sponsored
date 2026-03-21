@@ -63,6 +63,7 @@ services:
       - "8941:3000"
     environment:
       NEXT_PUBLIC_API_URL: https://api-sponsored.library.icu
+      INTERNAL_API_URL: http://sponsored:8940
     depends_on:
       sponsored:
         condition: service_healthy
