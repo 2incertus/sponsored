@@ -1,0 +1,86 @@
+services:
+  sponsored-db:
+    image: postgres:16-alpine
+    container_name: sponsored-db
+    restart: unless-stopped
+    env_file:
+      - ../../config/sponsored.env
+    environment:
+      POSTGRES_DB: sponsored
+      POSTGRES_USER: sponsored
+    volumes:
+      - /srv/appdata/sponsored/pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "5433:5432"
+    networks:
+      - sponsored
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sponsored"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sponsored:
+    build: .
+    container_name: sponsored
+    restart: unless-stopped
+    ports:
+      - "8940:8940"
+    volumes:
+      - /srv/appdata/sponsored/data:/data
+    env_file:
+      - ../../config/sponsored.env
+    depends_on:
+      sponsored-db:
+        condition: service_healthy
+    networks:
+      - sponsored
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8940/health')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  sponsored-web:
+    build: ./frontend
+    container_name: sponsored-web
+    restart: unless-stopped
+    ports:
+      - "8941:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://sponsored:8940
+    depends_on:
+      sponsored:
+        condition: service_healthy
+    networks:
+      - sponsored
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  sponsored:
+    name: compose_default
+    external: true
