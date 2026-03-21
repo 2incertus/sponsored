@@ -122,18 +122,18 @@ async def get_legislator(bioguide_id: str):
         bioguide_id,
     )
 
-    # Get top contributors (aggregated)
+    # Get top contributors (aggregated) -- try employer first, fall back to name
     top_contributors = await fetch(
         """
         SELECT
-            contributor_employer,
+            COALESCE(NULLIF(contributor_employer, ''), contributor_name) as contributor_employer,
             SUM(amount) as total,
             COUNT(*) as contribution_count
         FROM contributions
         WHERE recipient_bioguide_id = $1
-            AND contributor_employer IS NOT NULL
-            AND contributor_employer != ''
-        GROUP BY contributor_employer
+            AND (contributor_employer IS NOT NULL AND contributor_employer != ''
+                 OR contributor_name IS NOT NULL AND contributor_name != '')
+        GROUP BY COALESCE(NULLIF(contributor_employer, ''), contributor_name)
         ORDER BY total DESC
         LIMIT 20
         """,

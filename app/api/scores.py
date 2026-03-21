@@ -373,7 +373,7 @@ async def receipt_card(bioguide_id: str):
     if not legislator:
         return {"error": "Legislator not found"}
 
-    # Top industries as line items
+    # Top industries as line items -- try industry-coded first, fall back to PAC names
     line_items = await fetch(
         """
         SELECT
@@ -388,6 +388,24 @@ async def receipt_card(bioguide_id: str):
         """,
         bioguide_id,
     )
+
+    if not line_items:
+        # Fallback: group by PAC name (contributor_name) when no industry coding
+        line_items = await fetch(
+            """
+            SELECT
+                contributor_name as industry,
+                SUM(amount) as total
+            FROM contributions
+            WHERE recipient_bioguide_id = $1
+                AND contributor_name IS NOT NULL
+                AND contributor_name != ''
+            GROUP BY contributor_name
+            ORDER BY total DESC
+            LIMIT 10
+            """,
+            bioguide_id,
+        )
 
     # Get score
     score = await fetchrow(
