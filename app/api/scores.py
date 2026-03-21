@@ -16,6 +16,7 @@ async def leaderboard(
     party: str | None = Query(None, description="Filter by party"),
     state: str | None = Query(None, description="Filter by state"),
     chamber: str | None = Query(None, description="Filter by chamber"),
+    search: str | None = Query(None, description="Search by name"),
     sort: str = Query(
         "alignment_desc",
         description="Sort: alignment_desc, alignment_asc, contributions_desc",
@@ -45,6 +46,12 @@ async def leaderboard(
         if chamber:
             conditions.append(f"l.chamber = ${idx}")
             params.append(chamber.lower())
+            idx += 1
+        if search:
+            conditions.append(
+                f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
+            )
+            params.append(f"%{search}%")
             idx += 1
 
         where = " AND ".join(conditions)
@@ -105,6 +112,12 @@ async def leaderboard(
         if chamber:
             conditions.append(f"l.chamber = ${idx}")
             params.append(chamber.lower())
+            idx += 1
+        if search:
+            conditions.append(
+                f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
+            )
+            params.append(f"%{search}%")
             idx += 1
 
         where = " AND ".join(conditions)
