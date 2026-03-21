@@ -68,6 +68,57 @@ app.include_router(legislators_router, prefix="/api")
 app.include_router(scores_router, prefix="/api")
 
 
+@app.post("/api/sync/congress")
+async def trigger_congress_sync():
+    """Manually trigger Congress votes sync."""
+    import asyncio
+
+    from app.db import get_pool
+
+    pool = await get_pool()
+
+    async def _run():
+        try:
+            from etl.congress_votes import run_full_sync
+            result = await run_full_sync(pool)
+            logger.info("Manual Congress sync: %s", result)
+        except Exception:
+            logger.exception("Manual Congress sync failed")
+
+    asyncio.create_task(_run())
+    return {"status": "sync started", "note": "check logs for progress"}
+
+
+@app.post("/api/sync/fec")
+async def trigger_fec_sync():
+    """Manually trigger FEC contributions sync."""
+    import asyncio
+
+    from app.db import get_pool
+
+    pool = await get_pool()
+
+    async def _run():
+        try:
+            from etl.fec_sync import run_full_sync
+            result = await run_full_sync(pool)
+            logger.info("Manual FEC sync: %s", result)
+        except Exception:
+            logger.exception("Manual FEC sync failed")
+
+    asyncio.create_task(_run())
+    return {"status": "sync started", "note": "check logs for progress"}
+
+
+@app.post("/api/sync/all")
+async def trigger_full_sync():
+    """Manually trigger full nightly sync."""
+    import asyncio
+
+    asyncio.create_task(run_nightly_sync())
+    return {"status": "full sync started", "note": "check logs for progress"}
+
+
 @app.get("/health")
 async def health():
     """Health check endpoint."""
