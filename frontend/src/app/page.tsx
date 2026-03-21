@@ -1,132 +1,262 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+// formatMoney used in stats display
+
+function AnimatedCounter({ target, prefix = "", suffix = "", duration = 2000 }: {
+  target: number; prefix?: string; suffix?: string; duration?: number;
+}) {
+  const [count, setCount] = useState(0);
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setStarted(true), 400);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!started) return;
+    const steps = 60;
+    const increment = target / steps;
+    let current = 0;
+    const interval = setInterval(() => {
+      current += increment;
+      if (current >= target) {
+        setCount(target);
+        clearInterval(interval);
+      } else {
+        setCount(Math.floor(current));
+      }
+    }, duration / steps);
+    return () => clearInterval(interval);
+  }, [started, target, duration]);
+
+  return <span>{prefix}{count.toLocaleString()}{suffix}</span>;
+}
 
 export default function Home() {
   const [search, setSearch] = useState("");
-  const [zipCode, setZipCode] = useState("");
+  const [stats, setStats] = useState<Record<string, number> | null>(null);
   const router = useRouter();
+
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8940";
+
+  useEffect(() => {
+    fetch(`${apiBase}/api/stats`)
+      .then(r => r.ok ? r.json() : null)
+      .then(setStats)
+      .catch(() => null);
+  }, [apiBase]);
+
+  const handleSearch = () => {
+    if (search.trim()) {
+      router.push(`/leaderboard?search=${encodeURIComponent(search.trim())}`);
+    }
+  };
 
   return (
     <div className="flex flex-col">
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-red-950/20 to-transparent" />
-        <div className="max-w-5xl mx-auto px-6 py-24 text-center relative">
-          <h1 className="text-5xl md:text-7xl font-black tracking-tight">
-            Every politician has a{" "}
-            <span className="text-red-500">price tag</span>.
+      <section className="relative overflow-hidden min-h-[85vh] flex items-center justify-center">
+        {/* Background grid */}
+        <div className="absolute inset-0" style={{
+          backgroundImage: `
+            linear-gradient(rgba(201, 168, 76, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(201, 168, 76, 0.03) 1px, transparent 1px)
+          `,
+          backgroundSize: '60px 60px',
+        }} />
+        {/* Radial fade */}
+        <div className="absolute inset-0" style={{
+          background: 'radial-gradient(ellipse at 50% 30%, rgba(201, 168, 76, 0.06) 0%, transparent 60%)',
+        }} />
+
+        <div className="relative max-w-5xl mx-auto px-6 py-24">
+          {/* Classified header */}
+          <div className="animate-fade-up flex items-center gap-4 mb-8">
+            <div className="h-px flex-1" style={{ background: 'var(--gold-dim)' }} />
+            <span
+              className="text-xs tracking-[0.3em] font-data"
+              style={{ color: 'var(--gold-dim)', fontFamily: 'var(--font-data)' }}
+            >
+              CAMPAIGN FINANCE TRANSPARENCY PROJECT
+            </span>
+            <div className="h-px flex-1" style={{ background: 'var(--gold-dim)' }} />
+          </div>
+
+          {/* Main headline */}
+          <h1
+            className="animate-fade-up font-display text-center leading-[0.9]"
+            style={{
+              fontSize: 'clamp(3.5rem, 10vw, 8rem)',
+              letterSpacing: '0.04em',
+              animationDelay: '100ms',
+            }}
+          >
+            EVERY POLITICIAN
+            <br />
+            HAS A{" "}
+            <span style={{ color: 'var(--gold)' }}>PRICE TAG</span>
           </h1>
-          <p className="mt-6 text-xl text-neutral-400 max-w-2xl mx-auto">
-            See which industries fund your elected officials and how that money
-            correlates with their votes. The data is public. We just made it
-            impossible to ignore.
+
+          {/* Subhead */}
+          <p
+            className="animate-fade-up font-serif text-center mx-auto mt-8 text-lg md:text-xl italic leading-relaxed"
+            style={{
+              maxWidth: '38rem',
+              color: '#9ca3af',
+              animationDelay: '200ms',
+              fontFamily: 'var(--font-serif)',
+            }}
+          >
+            The data is public. The connections are hidden in plain sight.
+            We just made them impossible to ignore.
           </p>
 
           {/* Search */}
-          <div className="mt-12 max-w-xl mx-auto">
+          <div className="animate-fade-up mt-14 max-w-xl mx-auto" style={{ animationDelay: '300ms' }}>
             <div className="relative">
               <input
                 type="text"
-                placeholder="Search by name, state, or zip code..."
+                placeholder="Search any politician..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && search.trim()) {
-                    router.push(
-                      `/leaderboard?search=${encodeURIComponent(search.trim())}`
-                    );
-                  }
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="w-full px-6 py-4 text-lg rounded-none focus:outline-none transition-all"
+                style={{
+                  background: 'var(--paper)',
+                  border: '1px solid var(--ruled)',
+                  borderBottom: '2px solid var(--gold-dim)',
+                  fontFamily: 'var(--font-body)',
+                  color: 'var(--foreground)',
                 }}
-                className="w-full px-6 py-4 bg-neutral-900 border border-neutral-700 rounded-xl text-lg placeholder:text-neutral-600 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50"
+                onFocus={(e) => { e.target.style.borderBottomColor = 'var(--gold)'; }}
+                onBlur={(e) => { e.target.style.borderBottomColor = 'var(--gold-dim)'; }}
               />
               <button
-                onClick={() => {
-                  if (search.trim()) {
-                    router.push(
-                      `/leaderboard?search=${encodeURIComponent(search.trim())}`
-                    );
-                  }
+                onClick={handleSearch}
+                className="absolute right-2 top-1/2 -translate-y-1/2 px-6 py-2 font-display tracking-widest text-sm transition-all"
+                style={{
+                  background: 'var(--gold)',
+                  color: 'var(--background)',
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-6 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#dbb85a'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--gold)'; }}
               >
-                Look Up
+                INVESTIGATE
               </button>
             </div>
           </div>
 
-          {/* Quick stats */}
-          <div className="mt-16 grid grid-cols-3 gap-8 max-w-lg mx-auto">
-            <div>
-              <div className="text-3xl font-bold">535</div>
-              <div className="text-sm text-neutral-500">Members of Congress</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-red-400">$14B+</div>
-              <div className="text-sm text-neutral-500">
-                Tracked Contributions
+          {/* Stats */}
+          <div className="animate-fade-up mt-20 stagger" style={{ animationDelay: '500ms' }}>
+            <div className="grid grid-cols-3 gap-8 max-w-2xl mx-auto">
+              <div className="animate-fade-up text-center">
+                <div className="font-display text-4xl md:text-5xl" style={{ color: 'var(--foreground)' }}>
+                  <AnimatedCounter target={stats?.in_office || 538} />
+                </div>
+                <div className="mt-2 text-xs tracking-[0.2em] uppercase" style={{ color: 'var(--gold-dim)', fontFamily: 'var(--font-data)' }}>
+                  Members Tracked
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold">100%</div>
-              <div className="text-sm text-neutral-500">Public Data</div>
+              <div className="animate-fade-up text-center">
+                <div className="font-display text-4xl md:text-5xl" style={{ color: 'var(--gold)' }}>
+                  {stats?.contributions
+                    ? <AnimatedCounter target={Math.round(stats.contributions / 1000)} suffix="K" prefix="$" />
+                    : "$--"
+                  }
+                </div>
+                <div className="mt-2 text-xs tracking-[0.2em] uppercase" style={{ color: 'var(--gold-dim)', fontFamily: 'var(--font-data)' }}>
+                  Contributions Tracked
+                </div>
+              </div>
+              <div className="animate-fade-up text-center">
+                <div className="font-display text-4xl md:text-5xl" style={{ color: 'var(--foreground)' }}>
+                  <AnimatedCounter target={stats?.bills || 14357} />
+                </div>
+                <div className="mt-2 text-xs tracking-[0.2em] uppercase" style={{ color: 'var(--gold-dim)', fontFamily: 'var(--font-data)' }}>
+                  Bills Analyzed
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="border-t border-neutral-800 py-20 px-6">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-12">
-          <Link
-            href="/leaderboard"
-            className="group p-6 rounded-xl border border-neutral-800 hover:border-red-500/30 transition-colors"
-          >
-            <div className="text-2xl font-bold mb-3 group-hover:text-red-400 transition-colors">
-              The Auction Block
+      {/* Feature cards */}
+      <section className="py-20 px-6" style={{ borderTop: '1px solid var(--ruled)' }}>
+        <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-6 stagger">
+          {/* The Auction Block */}
+          <Link href="/leaderboard" className="evidence-card glow-gold rounded-sm p-8 group animate-fade-up transition-all duration-300">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="stamp text-xs" style={{ color: 'var(--blood-bright)', borderColor: 'var(--blood-bright)' }}>
+                RANKED
+              </span>
             </div>
-            <p className="text-neutral-400">
-              Every sitting member of Congress ranked by their Pay to Play
-              score. Filter by state, party, or committee. See who votes with
-              their donors the most.
+            <h3 className="font-display text-3xl tracking-wider mb-3 transition-colors" style={{ color: 'var(--foreground)' }}>
+              THE AUCTION BLOCK
+            </h3>
+            <p className="font-serif italic text-sm leading-relaxed" style={{ color: '#6b7280', fontFamily: 'var(--font-serif)' }}>
+              Every sitting member of Congress, ranked by how much money they take
+              and how loyally they vote for their donors.
             </p>
+            <div className="mt-6 text-xs tracking-[0.15em] font-display transition-colors" style={{ color: 'var(--gold-dim)' }}>
+              VIEW LEADERBOARD &rarr;
+            </div>
           </Link>
 
-          <Link
-            href="/quiz"
-            className="group p-6 rounded-xl border border-neutral-800 hover:border-red-500/30 transition-colors"
-          >
-            <div className="text-2xl font-bold mb-3 group-hover:text-red-400 transition-colors">
-              Guess Who Bought Them
+          {/* Guess Who */}
+          <Link href="/quiz" className="evidence-card glow-gold rounded-sm p-8 group animate-fade-up transition-all duration-300">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="stamp text-xs" style={{ color: 'var(--gold)', borderColor: 'var(--gold)' }}>
+                INTERACTIVE
+              </span>
             </div>
-            <p className="text-neutral-400">
-              Think you know which industries own your politicians? Take the
-              quiz and find out. Share your score.
+            <h3 className="font-display text-3xl tracking-wider mb-3 transition-colors" style={{ color: 'var(--foreground)' }}>
+              GUESS WHO BOUGHT THEM
+            </h3>
+            <p className="font-serif italic text-sm leading-relaxed" style={{ color: '#6b7280', fontFamily: 'var(--font-serif)' }}>
+              Think you know which industries own your politicians?
+              Test your instincts. Share your score.
             </p>
+            <div className="mt-6 text-xs tracking-[0.15em] font-display transition-colors" style={{ color: 'var(--gold-dim)' }}>
+              TAKE THE QUIZ &rarr;
+            </div>
           </Link>
 
-          <div className="p-6 rounded-xl border border-neutral-800">
-            <div className="text-2xl font-bold mb-3">The Receipt</div>
-            <p className="text-neutral-400">
-              Enter your zip code to get a shareable receipt card showing
-              exactly who paid for your representative. Designed for social
-              media.
+          {/* The Receipt */}
+          <div className="evidence-card glow-gold rounded-sm p-8 animate-fade-up">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="stamp text-xs" style={{ color: '#10b981', borderColor: '#10b981' }}>
+                SHAREABLE
+              </span>
+            </div>
+            <h3 className="font-display text-3xl tracking-wider mb-3" style={{ color: 'var(--foreground)' }}>
+              THE RECEIPT
+            </h3>
+            <p className="font-serif italic text-sm leading-relaxed mb-6" style={{ color: '#6b7280', fontFamily: 'var(--font-serif)' }}>
+              A shareable card showing exactly who paid for your representative.
+              Built for Instagram, TikTok, and X.
             </p>
-            <div className="mt-4 flex gap-2">
+            <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Zip code"
+                placeholder="ZIP CODE"
                 maxLength={5}
-                value={zipCode}
-                onChange={(e) =>
-                  setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))
-                }
-                className="flex-1 px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-sm placeholder:text-neutral-600 focus:outline-none focus:border-red-500/50"
+                className="flex-1 px-3 py-2.5 rounded-none text-xs tracking-widest focus:outline-none font-display"
+                style={{
+                  background: 'var(--ink)',
+                  border: '1px solid var(--ruled)',
+                  color: 'var(--foreground)',
+                }}
               />
-              <button className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm font-medium transition-colors">
-                Go
+              <button
+                className="px-4 py-2.5 text-xs font-display tracking-widest transition-colors"
+                style={{ background: 'var(--gold)', color: 'var(--background)' }}
+              >
+                GO
               </button>
             </div>
           </div>
@@ -134,40 +264,36 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section className="border-t border-neutral-800 py-20 px-6 bg-neutral-900/30">
+      <section className="py-24 px-6" style={{ borderTop: '1px solid var(--ruled)', background: 'var(--paper)' }}>
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">
-            How the Pay to Play Score Works
-          </h2>
-          <div className="grid md:grid-cols-4 gap-8">
+          <div className="flex items-center gap-4 mb-16">
+            <div className="h-px flex-1" style={{ background: 'var(--ruled)' }} />
+            <h2 className="font-display text-2xl tracking-[0.3em]" style={{ color: 'var(--gold-dim)' }}>
+              HOW IT WORKS
+            </h2>
+            <div className="h-px flex-1" style={{ background: 'var(--ruled)' }} />
+          </div>
+
+          <div className="grid md:grid-cols-4 gap-12 stagger">
             {[
-              {
-                step: "1",
-                title: "Follow the Money",
-                desc: "We pull every campaign contribution from FEC records and categorize them by industry.",
-              },
-              {
-                step: "2",
-                title: "Track the Lobbying",
-                desc: "We identify which bills each industry lobbied for or against using disclosure filings.",
-              },
-              {
-                step: "3",
-                title: "Check the Votes",
-                desc: "We compare how each politician voted on the bills their donors lobbied on.",
-              },
-              {
-                step: "4",
-                title: "Calculate Alignment",
-                desc: "The Pay to Play Score = how often a politician votes the way their donors want.",
-              },
+              { n: "01", title: "FOLLOW THE MONEY", desc: "Every campaign contribution from FEC records, categorized by industry and employer." },
+              { n: "02", title: "TRACK THE LOBBYING", desc: "Which bills each industry lobbied for or against, from Senate disclosure filings." },
+              { n: "03", title: "CHECK THE VOTES", desc: "How each politician voted on the bills their donors cared about most." },
+              { n: "04", title: "SCORE ALIGNMENT", desc: "The Pay to Play Score: how often they vote the way their money wants." },
             ].map((item) => (
-              <div key={item.step} className="text-center">
-                <div className="w-10 h-10 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-lg mx-auto mb-3">
-                  {item.step}
+              <div key={item.n} className="animate-fade-up">
+                <div
+                  className="font-display text-5xl mb-4"
+                  style={{ color: 'var(--gold)', opacity: 0.3 }}
+                >
+                  {item.n}
                 </div>
-                <div className="font-bold mb-2">{item.title}</div>
-                <p className="text-sm text-neutral-400">{item.desc}</p>
+                <div className="font-display text-sm tracking-[0.15em] mb-3" style={{ color: 'var(--foreground)' }}>
+                  {item.title}
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: '#6b7280' }}>
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
@@ -175,20 +301,19 @@ export default function Home() {
       </section>
 
       {/* CTA */}
-      <section className="border-t border-neutral-800 py-16 px-6 text-center">
-        <h2 className="text-2xl font-bold mb-4">
-          Democracy works better when you can see the receipts.
-        </h2>
-        <p className="text-neutral-400 mb-8 max-w-xl mx-auto">
-          This is a public good. Open source. No ads. No paywall. No
-          monetization. Just the data your government already publishes, made
-          visceral.
+      <section className="py-20 px-6 text-center" style={{ borderTop: '1px solid var(--ruled)' }}>
+        <p className="font-serif italic text-xl md:text-2xl mx-auto" style={{ maxWidth: '32rem', color: '#9ca3af', fontFamily: 'var(--font-serif)' }}>
+          &ldquo;Democracy works better when you can see the receipts.&rdquo;
         </p>
+        <div className="mt-3 text-xs tracking-[0.2em]" style={{ color: 'var(--gold-dim)' }}>
+          OPEN SOURCE &middot; NO ADS &middot; NO PAYWALL
+        </div>
         <Link
           href="/leaderboard"
-          className="inline-block px-8 py-3 bg-red-600 hover:bg-red-500 rounded-xl font-medium transition-colors"
+          className="inline-block mt-10 px-10 py-3.5 font-display tracking-[0.2em] text-sm transition-all"
+          style={{ background: 'var(--gold)', color: 'var(--background)' }}
         >
-          See the Leaderboard
+          SEE THE LEADERBOARD
         </Link>
       </section>
     </div>

@@ -1,17 +1,6 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://sponsored.library.icu"),
@@ -40,34 +29,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-neutral-950 text-neutral-100">
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full flex flex-col" style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
         <Nav />
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-neutral-800 py-8 px-6">
-          <div className="max-w-7xl mx-auto text-center text-sm text-neutral-500">
-            <p>
-              Campaign finance data provided by{" "}
-              <a
-                href="https://www.opensecrets.org"
-                className="underline hover:text-neutral-300"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                OpenSecrets.org
-              </a>
-              . Voting records from Congress.gov (public domain).
-            </p>
-            <p className="mt-2">
-              The Pay to Play Score measures statistical correlation between
-              funding sources and voting records. It does not prove causation.
-            </p>
-            <p className="mt-2">
-              Open source. No ads. No paywall. No monetization.
-            </p>
+        <footer className="border-t py-10 px-6" style={{ borderColor: 'var(--ruled)' }}>
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="font-display text-lg tracking-widest text-gold-dim" style={{ color: 'var(--gold-dim)' }}>
+              SPONSORED
+            </div>
+            <div className="text-center md:text-right text-xs" style={{ color: '#525252' }}>
+              <p>
+                Data from{" "}
+                <a href="https://www.fec.gov" className="underline hover:text-neutral-400" target="_blank" rel="noopener noreferrer">FEC</a>
+                {" & "}
+                <a href="https://www.opensecrets.org" className="underline hover:text-neutral-400" target="_blank" rel="noopener noreferrer">OpenSecrets</a>
+                . Voting records from Congress.gov.
+              </p>
+              <p className="mt-1">
+                Correlation, not causation. Open source. No ads. No paywall.
+              </p>
+            </div>
           </div>
         </footer>
       </body>
