@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import LOG_LEVEL
 from app.db import close_pool, init_db
@@ -57,6 +58,17 @@ app = FastAPI(
     description="Campaign finance transparency API",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://sponsored.library.icu",
+        "http://localhost:8941",
+        "http://localhost:3000",
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
 
 

@@ -27,69 +27,122 @@ async def leaderboard(
     # Determine cycle
     if not cycle:
         cycle = await fetchval("SELECT MAX(cycle) FROM legislator_scores")
-        if not cycle:
-            return {"leaderboard": [], "total": 0, "cycle": None}
 
-    conditions = ["ls.cycle = $1"]
-    params = [cycle]
-    idx = 2
+    # If we have scores, use them
+    if cycle:
+        conditions = ["ls.cycle = $1"]
+        params = [cycle]
+        idx = 2
 
-    if party:
-        conditions.append(f"l.party = ${idx}")
-        params.append(party)
-        idx += 1
+        if party:
+            conditions.append(f"l.party = ${idx}")
+            params.append(party)
+            idx += 1
+        if state:
+            conditions.append(f"l.state = ${idx}")
+            params.append(state.upper())
+            idx += 1
+        if chamber:
+            conditions.append(f"l.chamber = ${idx}")
+            params.append(chamber.lower())
+            idx += 1
 
-    if state:
-        conditions.append(f"l.state = ${idx}")
-        params.append(state.upper())
-        idx += 1
+        where = " AND ".join(conditions)
 
-    if chamber:
-        conditions.append(f"l.chamber = ${idx}")
-        params.append(chamber.lower())
-        idx += 1
+        sort_map = {
+            "alignment_desc": "ls.weighted_alignment_pct DESC NULLS LAST",
+            "alignment_asc": "ls.weighted_alignment_pct ASC NULLS LAST",
+            "contributions_desc": "ls.total_contributions DESC NULLS LAST",
+        }
+        order = sort_map.get(sort, sort_map["alignment_desc"])
 
-    where = " AND ".join(conditions)
+        rows = await fetch(
+            f"""
+            SELECT
+                l.bioguide_id, l.first_name, l.last_name, l.party,
+                l.state, l.district, l.chamber, l.photo_url,
+                ls.weighted_alignment_pct as pay_to_play_score,
+                ls.overall_alignment_pct,
+                ls.total_contributions,
+                ls.rank_overall, ls.rank_in_party, ls.rank_in_state,
+                ls.party_avg_alignment,
+                ls.top_industries
+            FROM legislator_scores ls
+            JOIN legislators l ON ls.bioguide_id = l.bioguide_id
+            WHERE {where}
+            ORDER BY {order}
+            LIMIT ${idx} OFFSET ${idx + 1}
+            """,
+            *params,
+            limit,
+            offset,
+        )
 
-    sort_map = {
-        "alignment_desc": "ls.weighted_alignment_pct DESC NULLS LAST",
-        "alignment_asc": "ls.weighted_alignment_pct ASC NULLS LAST",
-        "contributions_desc": "ls.total_contributions DESC NULLS LAST",
-    }
-    order = sort_map.get(sort, sort_map["alignment_desc"])
+        from app.db import fetchval as fv
 
-    rows = await fetch(
-        f"""
-        SELECT
-            l.bioguide_id, l.first_name, l.last_name, l.party,
-            l.state, l.district, l.chamber, l.photo_url,
-            ls.weighted_alignment_pct as pay_to_play_score,
-            ls.overall_alignment_pct,
-            ls.total_contributions,
-            ls.rank_overall, ls.rank_in_party, ls.rank_in_state,
-            ls.party_avg_alignment,
-            ls.top_industries
-        FROM legislator_scores ls
-        JOIN legislators l ON ls.bioguide_id = l.bioguide_id
-        WHERE {where}
-        ORDER BY {order}
-        LIMIT ${idx} OFFSET ${idx + 1}
-        """,
-        *params,
-        limit,
-        offset,
-    )
+        total = await fv(
+            f"""
+            SELECT COUNT(*) FROM legislator_scores ls
+            JOIN legislators l ON ls.bioguide_id = l.bioguide_id
+            WHERE {where}
+            """,
+            *params,
+        )
+    else:
+        # Fallback: show legislators with contribution totals (no scores yet)
+        conditions = ["l.in_office = true"]
+        params: list = []
+        idx = 1
 
-    from app.db import fetchval as fv
+        if party:
+            conditions.append(f"l.party = ${idx}")
+            params.append(party)
+            idx += 1
+        if state:
+            conditions.append(f"l.state = ${idx}")
+            params.append(state.upper())
+            idx += 1
+        if chamber:
+            conditions.append(f"l.chamber = ${idx}")
+            params.append(chamber.lower())
+            idx += 1
 
-    total = await fv(
-        f"""
-        SELECT COUNT(*) FROM legislator_scores ls
-        JOIN legislators l ON ls.bioguide_id = l.bioguide_id
-        WHERE {where}
-        """,
-        *params,
-    )
+        where = " AND ".join(conditions)
+
+        rows = await fetch(
+            f"""
+            SELECT
+                l.bioguide_id, l.first_name, l.last_name, l.party,
+                l.state, l.district, l.chamber, l.photo_url,
+                NULL::float as pay_to_play_score,
+                NULL::float as overall_alignment_pct,
+                COALESCE(c.total, 0) as total_contributions,
+                NULL::int as rank_overall,
+                NULL::int as rank_in_party,
+                NULL::int as rank_in_state,
+                NULL::float as party_avg_alignment,
+                NULL::jsonb as top_industries
+            FROM legislators l
+            LEFT JOIN (
+                SELECT recipient_bioguide_id, SUM(amount) as total
+                FROM contributions
+                GROUP BY recipient_bioguide_id
+            ) c ON l.bioguide_id = c.recipient_bioguide_id
+            WHERE {where}
+            ORDER BY c.total DESC NULLS LAST
+            LIMIT ${idx} OFFSET ${idx + 1}
+            """,
+            *params,
+            limit,
+            offset,
+        )
+
+        from app.db import fetchval as fv
+
+        total = await fv(
+            f"SELECT COUNT(*) FROM legislators l WHERE {where}",
+            *params,
+        )
 
     return {
         "leaderboard": [dict(r) for r in rows],
