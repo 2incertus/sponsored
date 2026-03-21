@@ -20,8 +20,16 @@ export const metadata: Metadata = {
   openGraph: {
     title: "SPONSORED -- Who Bought Your Politicians?",
     description:
-      "Campaign finance data meets voting records. See the Pay to Play score for every member of Congress.",
+      "Campaign finance data meets voting records. NASCAR-style sponsor patches for every member of Congress.",
     type: "website",
+    images: [{ url: "/api/og", width: 1200, height: 630, alt: "SPONSORED" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SPONSORED -- Who Bought Your Politicians?",
+    description:
+      "Campaign finance data meets voting records. See the Pay to Play score for every member of Congress.",
+    images: ["/api/og"],
   },
 };
 

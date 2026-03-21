@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ScoreBadge } from "@/components/score-badge";
 import { ReceiptCard } from "@/components/receipt-card";
+import { NascarCard } from "@/components/nascar-card";
 
 interface LegislatorProfile {
   legislator: {
@@ -64,8 +65,8 @@ export default function LegislatorPage() {
   const [data, setData] = useState<LegislatorProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
-    "industries" | "contributors" | "votes" | "receipt"
-  >("industries");
+    "nascar" | "industries" | "contributors" | "votes" | "receipt"
+  >("nascar");
 
   const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8940";
 
@@ -203,6 +204,7 @@ export default function LegislatorPage() {
         <div className="flex gap-6">
           {(
             [
+              ["nascar", "Sponsor Card"],
               ["industries", "Industry Breakdown"],
               ["contributors", "Top Contributors"],
               ["votes", "Recent Votes"],
@@ -225,6 +227,48 @@ export default function LegislatorPage() {
       </div>
 
       {/* Tab Content */}
+      {activeTab === "nascar" && (
+        <div className="py-8 flex flex-col items-center gap-8">
+          <NascarCard
+            name={`${leg.first_name} ${leg.last_name}`}
+            party={leg.party}
+            state={leg.state}
+            district={leg.district}
+            chamber={leg.chamber as "house" | "senate"}
+            payToPlayScore={scores?.weighted_alignment_pct ?? null}
+            totalContributions={scores?.total_contributions ?? 0}
+            patches={industry_scores.slice(0, 12).map((ind) => ({
+              industry: ind.industry_name,
+              amount: ind.total_contributions,
+              alignmentPct: ind.alignment_pct,
+            }))}
+          />
+          <div className="flex gap-3">
+            <button
+              onClick={() => {
+                const url = `${window.location.origin}/legislator/${leg.bioguide_id}`;
+                navigator.clipboard.writeText(url);
+              }}
+              className="px-5 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg text-sm font-medium transition-colors"
+            >
+              Copy Link
+            </button>
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+                `${leg.first_name} ${leg.last_name}'s corporate sponsors -- see who bought your politician`
+              )}&url=${encodeURIComponent(
+                `${typeof window !== "undefined" ? window.location.origin : ""}/legislator/${leg.bioguide_id}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg text-sm font-medium transition-colors"
+            >
+              Share on X
+            </a>
+          </div>
+        </div>
+      )}
+
       {activeTab === "industries" && (
         <div className="space-y-3">
           {industry_scores.length === 0 ? (
