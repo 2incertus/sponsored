@@ -67,7 +67,10 @@ async def _get_with_backoff(
                 raise
             logger.warning(
                 "Request to %s failed (%s), retry %d/%d",
-                url, exc, attempt + 1, retries,
+                url,
+                exc,
+                attempt + 1,
+                retries,
             )
             await asyncio.sleep(backoff)
             backoff *= 2
@@ -86,7 +89,11 @@ async def _get_with_backoff(
             wait = float(retry_after) if retry_after else backoff
             logger.warning(
                 "HTTP %d from %s, retry in %.1fs (%d/%d)",
-                resp.status_code, url, wait, attempt + 1, retries,
+                resp.status_code,
+                url,
+                wait,
+                attempt + 1,
+                retries,
             )
             await asyncio.sleep(wait)
             backoff *= 2
@@ -126,9 +133,7 @@ async def _paginate_all(
         pagination = data.get("pagination", {})
         total = pagination.get("count")
         offset += len(batch)
-        logger.debug(
-            "Paginated %s: fetched %d / %s", url, offset, total or "?"
-        )
+        logger.debug("Paginated %s: fetched %d / %s", url, offset, total or "?")
         if total is not None and offset >= total:
             break
 
@@ -152,7 +157,7 @@ def _parse_date(val: str | None) -> date | None:
     # Congress.gov sometimes returns "2025-01-03T00:00:00Z" or "2025-01-03"
     for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
         try:
-            return datetime.strptime(val[:len("2025-01-03T00:00:00Z")], fmt).date()
+            return datetime.strptime(val[: len("2025-01-03T00:00:00Z")], fmt).date()
         except ValueError:
             continue
     return None
@@ -168,15 +173,11 @@ async def fetch_bill_subjects(
 
     Returns a list of subject name strings.
     """
-    url = (
-        f"{CONGRESS_BASE_URL}/bill/{congress}"
-        f"/{bill_type.lower()}/{number}/subjects"
-    )
+    url = f"{CONGRESS_BASE_URL}/bill/{congress}/{bill_type.lower()}/{number}/subjects"
     try:
         data = await _get_with_backoff(client, url)
     except httpx.HTTPStatusError as exc:
-        logger.warning("Failed to fetch subjects for %s%d-%d: %s",
-                        bill_type, number, congress, exc)
+        logger.warning("Failed to fetch subjects for %s%d-%d: %s", bill_type, number, congress, exc)
         return []
 
     subjects_section = data.get("subjects", {})
@@ -191,16 +192,12 @@ async def _fetch_bill_detail(
     number: int,
 ) -> dict | None:
     """Fetch full bill detail including policy area."""
-    url = (
-        f"{CONGRESS_BASE_URL}/bill/{congress}"
-        f"/{bill_type.lower()}/{number}"
-    )
+    url = f"{CONGRESS_BASE_URL}/bill/{congress}/{bill_type.lower()}/{number}"
     try:
         data = await _get_with_backoff(client, url)
         return data.get("bill", data)
     except httpx.HTTPStatusError as exc:
-        logger.warning("Failed to fetch detail for %s%d-%d: %s",
-                        bill_type, number, congress, exc)
+        logger.warning("Failed to fetch detail for %s%d-%d: %s", bill_type, number, congress, exc)
         return None
 
 
@@ -256,8 +253,7 @@ async def sync_bills(
         url = f"{CONGRESS_BASE_URL}/bill/{congress}"
         bill_summaries = await _paginate_all(client, url, "bills")
         stats["bills_fetched"] = len(bill_summaries)
-        logger.info("Fetched %d bill summaries for congress %d",
-                     len(bill_summaries), congress)
+        logger.info("Fetched %d bill summaries for congress %d", len(bill_summaries), congress)
 
         async with pool.acquire() as conn:
             for summary in bill_summaries:
@@ -271,21 +267,15 @@ async def sync_bills(
                     bill_id = _make_bill_id(bill_type, number, congress)
 
                     # Fetch full detail for policy area and sponsor
-                    detail = await _fetch_bill_detail(
-                        client, congress, bill_type, number
-                    )
+                    detail = await _fetch_bill_detail(client, congress, bill_type, number)
 
                     # Fetch subjects
-                    subjects = await fetch_bill_subjects(
-                        client, congress, bill_type, number
-                    )
+                    subjects = await fetch_bill_subjects(client, congress, bill_type, number)
 
                     # Extract latest action
                     latest_action_data = (detail or {}).get("latestAction", {})
                     latest_action_text = latest_action_data.get("text")
-                    latest_action_date = _parse_date(
-                        latest_action_data.get("actionDate")
-                    )
+                    latest_action_date = _parse_date(latest_action_data.get("actionDate"))
 
                     # Extract sponsor bioguide ID
                     sponsors = (detail or {}).get("sponsors", [])
@@ -302,8 +292,7 @@ async def sync_bills(
                     short_title = (detail or {}).get("shortTitle")
 
                     introduced = _parse_date(
-                        summary.get("introducedDate")
-                        or (detail or {}).get("introducedDate")
+                        summary.get("introducedDate") or (detail or {}).get("introducedDate")
                     )
 
                     row = {
@@ -414,10 +403,12 @@ async def parse_senate_vote_xml(xml_text: str) -> dict:
             vote_cast = member_el.findtext("vote_cast", "").strip()
             if bioguide and vote_cast:
                 position = position_map.get(vote_cast, "Not Voting")
-                members_list.append({
-                    "bioguide_id": bioguide,
-                    "position": position,
-                })
+                members_list.append(
+                    {
+                        "bioguide_id": bioguide,
+                        "position": position,
+                    }
+                )
 
     # Also try to extract a linked bill from the <document> element
     bill_id = None
@@ -428,14 +419,19 @@ async def parse_senate_vote_xml(xml_text: str) -> dict:
         doc_congress = doc_el.findtext("document_congress", "")
         if doc_type and doc_number and doc_congress:
             # Map Senate document types to bill type prefixes
-            type_map = {"hr": "hr", "s": "s", "hjres": "hjres",
-                        "sjres": "sjres", "hconres": "hconres",
-                        "sconres": "sconres", "hres": "hres", "sres": "sres"}
+            type_map = {
+                "hr": "hr",
+                "s": "s",
+                "hjres": "hjres",
+                "sjres": "sjres",
+                "hconres": "hconres",
+                "sconres": "sconres",
+                "hres": "hres",
+                "sres": "sres",
+            }
             if doc_type in type_map:
                 try:
-                    bill_id = _make_bill_id(
-                        doc_type, int(doc_number), int(doc_congress)
-                    )
+                    bill_id = _make_bill_id(doc_type, int(doc_number), int(doc_congress))
                 except (ValueError, TypeError):
                     pass
 
@@ -479,6 +475,7 @@ def _parse_senate_date(raw: str) -> date | None:
             continue
     # Last resort: try to pull a YYYY-MM-DD substring
     import re
+
     m = re.search(r"(\d{4})-(\d{2})-(\d{2})", raw)
     if m:
         return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
@@ -519,10 +516,12 @@ def _parse_house_vote_json(data: dict) -> dict:
     for position in ("Yea", "Nay", "Not Voting", "Present"):
         for bioguide in votes_map.get(position, []):
             if isinstance(bioguide, str):
-                members.append({
-                    "bioguide_id": bioguide,
-                    "position": position,
-                })
+                members.append(
+                    {
+                        "bioguide_id": bioguide,
+                        "position": position,
+                    }
+                )
             elif isinstance(bioguide, dict):
                 # Some formats nest: {"id": "A000055", "display_name": "..."}
                 bid = bioguide.get("id") or bioguide.get("bioguide_id", "")
@@ -577,10 +576,7 @@ async def _fetch_bill_actions(
     number: int,
 ) -> list[dict]:
     """Fetch the actions list for a bill.  Actions may reference roll-call votes."""
-    url = (
-        f"{CONGRESS_BASE_URL}/bill/{congress}"
-        f"/{bill_type.lower()}/{number}/actions"
-    )
+    url = f"{CONGRESS_BASE_URL}/bill/{congress}/{bill_type.lower()}/{number}/actions"
     try:
         data = await _get_with_backoff(client, url)
         return data.get("actions", [])
@@ -619,16 +615,18 @@ def _extract_vote_refs(
             vote_date = _parse_date(rv.get("date"))
             year = vote_date.year if vote_date else ""
             vote_id = f"{prefix}{roll_number}-{congress}.{year}"
-            refs.append({
-                "vote_id": vote_id,
-                "bill_id": bill_id,
-                "chamber": chamber,
-                "congress": congress,
-                "session": str(session_number),
-                "vote_number": roll_number,
-                "date": vote_date,
-                "url": rv.get("url"),
-            })
+            refs.append(
+                {
+                    "vote_id": vote_id,
+                    "bill_id": bill_id,
+                    "chamber": chamber,
+                    "congress": congress,
+                    "session": str(session_number),
+                    "vote_number": roll_number,
+                    "date": vote_date,
+                    "url": rv.get("url"),
+                }
+            )
     return refs
 
 
@@ -646,9 +644,7 @@ async def _upsert_vote(conn: asyncpg.Connection, vote: dict) -> None:
     # Check FK -- only link bill_id if it exists in the bills table
     bill_id = vote.get("bill_id")
     if bill_id:
-        exists = await conn.fetchval(
-            "SELECT 1 FROM bills WHERE bill_id = $1", bill_id
-        )
+        exists = await conn.fetchval("SELECT 1 FROM bills WHERE bill_id = $1", bill_id)
         if not exists:
             bill_id = None
 
@@ -742,7 +738,9 @@ async def _fetch_senate_vote(
     )
     try:
         xml_text = await _get_with_backoff(
-            client, url, params={}  # No API key needed for senate.gov
+            client,
+            url,
+            params={},  # No API key needed for senate.gov
         )
         if isinstance(xml_text, dict):
             # Shouldn't happen for XML but guard against it
@@ -755,7 +753,9 @@ async def _fetch_senate_vote(
     except Exception:
         logger.debug(
             "Senate vote %d/%d/%d not found or parse error",
-            congress, session, vote_number,
+            congress,
+            session,
+            vote_number,
         )
         return None
 
@@ -795,7 +795,9 @@ async def _fetch_house_vote_json(
     except Exception:
         logger.debug(
             "House vote %d/%d/%d not found or parse error",
-            congress, year, vote_number,
+            congress,
+            year,
+            vote_number,
         )
         return None
 
@@ -837,17 +839,14 @@ async def sync_votes(
                 congress,
             )
 
-        logger.info("Discovering votes from %d bills in congress %d",
-                     len(bills), congress)
+        logger.info("Discovering votes from %d bills in congress %d", len(bills), congress)
 
         # Collect all vote references from bill actions
         all_vote_refs: dict[str, dict] = {}  # keyed by vote_id to deduplicate
         for bill_row in bills:
             bill_type = bill_row["bill_type"]
             number = bill_row["number"]
-            actions = await _fetch_bill_actions(
-                client, congress, bill_type, number
-            )
+            actions = await _fetch_bill_actions(client, congress, bill_type, number)
             refs = _extract_vote_refs(actions, congress, bill_type, number)
             for ref in refs:
                 vid = ref["vote_id"]
@@ -865,25 +864,19 @@ async def sync_votes(
                     roll_num = vote_ref["vote_number"]
                     session_num = int(vote_ref.get("session") or 1)
                     vote_year = (
-                        vote_ref["date"].year
-                        if vote_ref.get("date")
-                        else datetime.now().year
+                        vote_ref["date"].year if vote_ref.get("date") else datetime.now().year
                     )
 
                     parsed: dict | None = None
 
                     if chamber == "senate":
-                        parsed = await _fetch_senate_vote(
-                            client, congress, session_num, roll_num
-                        )
+                        parsed = await _fetch_senate_vote(client, congress, session_num, roll_num)
                         if parsed:
                             # Carry over the bill_id from the ref
                             parsed.setdefault("bill_id", vote_ref.get("bill_id"))
                             stats["senate_votes_synced"] += 1
                     else:
-                        parsed = await _fetch_house_vote_json(
-                            client, congress, vote_year, roll_num
-                        )
+                        parsed = await _fetch_house_vote_json(client, congress, vote_year, roll_num)
                         if parsed:
                             parsed.setdefault("bill_id", vote_ref.get("bill_id"))
                             stats["house_votes_synced"] += 1
@@ -917,9 +910,7 @@ async def sync_votes(
                         await _upsert_vote(conn, skeleton)
 
                 except Exception:
-                    logger.exception(
-                        "Error syncing vote %s", vote_ref.get("vote_id")
-                    )
+                    logger.exception("Error syncing vote %s", vote_ref.get("vote_id"))
                     stats["errors"] += 1
 
     logger.info("sync_votes complete: %s", stats)
@@ -954,8 +945,7 @@ async def ingest_house_votes_json(
                 stats["votes_upserted"] += 1
                 stats["member_positions_saved"] += member_count
             except Exception:
-                logger.exception("Error ingesting house vote %s",
-                                 raw.get("vote_id"))
+                logger.exception("Error ingesting house vote %s", raw.get("vote_id"))
                 stats["errors"] += 1
     return stats
 
@@ -1024,17 +1014,13 @@ async def run_full_sync(
             + vote_stats.get("house_votes_synced", 0)
             + vote_stats.get("member_positions_saved", 0)
         )
-        await _record_etl_run(
-            pool, "congress_votes", "completed", total_records
-        )
+        await _record_etl_run(pool, "congress_votes", "completed", total_records)
 
     except Exception as exc:
         logger.exception("Full Congress sync failed")
         combined["status"] = "failed"
         combined["error"] = str(exc)
-        await _record_etl_run(
-            pool, "congress_votes", "failed", 0, str(exc)
-        )
+        await _record_etl_run(pool, "congress_votes", "failed", 0, str(exc))
 
     logger.info("run_full_sync finished: status=%s", combined["status"])
     return combined

@@ -16,9 +16,7 @@ import asyncpg
 logger = logging.getLogger(__name__)
 
 
-async def load_lobbying_filings(
-    pool: asyncpg.Pool, file_path: str
-) -> dict:
+async def load_lobbying_filings(pool: asyncpg.Pool, file_path: str) -> dict:
     """Load lobbying filings from OpenSecrets bulk CSV.
 
     Expected CSV columns: Uniqid, Registrant, Isfirm, Client,
@@ -76,9 +74,7 @@ async def load_lobbying_filings(
     return stats
 
 
-async def _insert_filings_batch(
-    conn: asyncpg.Connection, batch: list[tuple]
-) -> int:
+async def _insert_filings_batch(conn: asyncpg.Connection, batch: list[tuple]) -> int:
     """Insert a batch of lobbying filings."""
     await conn.executemany(
         """
@@ -92,9 +88,7 @@ async def _insert_filings_batch(
     return len(batch)
 
 
-async def load_lobbying_bills(
-    pool: asyncpg.Pool, file_path: str
-) -> dict:
+async def load_lobbying_bills(pool: asyncpg.Pool, file_path: str) -> dict:
     """Load bill-level lobbying data from OpenSecrets LobbyBill CSV.
 
     Expected CSV columns: B_ID, SI_ID, CongNo, Bill_Name
@@ -160,9 +154,7 @@ async def load_lobbying_bills(
     return stats
 
 
-async def _insert_bills_batch(
-    conn: asyncpg.Connection, batch: list[tuple]
-) -> int:
+async def _insert_bills_batch(conn: asyncpg.Connection, batch: list[tuple]) -> int:
     """Insert a batch of lobbying bill records.
 
     Note: filing_id is set to NULL here since we don't have the

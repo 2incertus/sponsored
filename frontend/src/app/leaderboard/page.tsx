@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatMoney, partyColor, scoreColor } from "@/lib/api";
 import type { Legislator } from "@/lib/api";
-import { ScoreBadge } from "@/components/score-badge";
+
 
 const STATES = [
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",

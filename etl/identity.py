@@ -16,9 +16,7 @@ from app.config import LEGISLATORS_HISTORICAL_URL, LEGISLATORS_YAML_URL
 
 logger = logging.getLogger(__name__)
 
-PHOTO_URL_TEMPLATE = (
-    "https://bioguide.congress.gov/bioguide/photo/{first_letter}/{bioguide_id}.jpg"
-)
+PHOTO_URL_TEMPLATE = "https://bioguide.congress.gov/bioguide/photo/{first_letter}/{bioguide_id}.jpg"
 
 UPSERT_SQL = """
     INSERT INTO legislators (
@@ -117,9 +115,7 @@ def parse_legislator(record: dict, is_current: bool) -> dict:
         try:
             birthday = datetime.date.fromisoformat(birthday_str)
         except ValueError:
-            logger.warning(
-                "Invalid birthday format for %s: %s", bioguide_id, birthday_str
-            )
+            logger.warning("Invalid birthday format for %s: %s", bioguide_id, birthday_str)
     gender: str | None = bio.get("gender")
 
     # Most recent term determines party, state, district, chamber
@@ -145,9 +141,7 @@ def parse_legislator(record: dict, is_current: bool) -> dict:
             chamber = "senate"
 
     # Photo URL from bioguide
-    photo_url = PHOTO_URL_TEMPLATE.format(
-        first_letter=bioguide_id[0], bioguide_id=bioguide_id
-    )
+    photo_url = PHOTO_URL_TEMPLATE.format(first_letter=bioguide_id[0], bioguide_id=bioguide_id)
 
     return {
         "bioguide_id": bioguide_id,
@@ -301,9 +295,7 @@ async def sync_legislators(pool: asyncpg.Pool) -> dict:
                         await conn.execute(UPSERT_SQL, *row)
                         stats["upserted"] += 1
                     except Exception:
-                        logger.exception(
-                            "Failed to upsert legislator %s", row[0]
-                        )
+                        logger.exception("Failed to upsert legislator %s", row[0])
                         stats["errors"] += 1
 
     logger.info(

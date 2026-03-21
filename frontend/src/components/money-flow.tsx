@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as d3 from "d3";
-import { sankey, sankeyLinkHorizontal, SankeyNode, SankeyLink } from "d3-sankey";
+import { sankey, sankeyLinkHorizontal } from "d3-sankey";
 import { formatMoney } from "@/lib/api";
 
 interface FlowNode {

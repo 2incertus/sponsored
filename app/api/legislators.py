@@ -46,9 +46,7 @@ async def list_legislators(
         idx += 1
 
     if search:
-        conditions.append(
-            f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})"
-        )
+        conditions.append(f"(l.first_name ILIKE ${idx} OR l.last_name ILIKE ${idx})")
         params.append(f"%{search}%")
         idx += 1
 

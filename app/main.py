@@ -80,6 +80,7 @@ async def trigger_congress_sync():
     async def _run():
         try:
             from etl.congress_votes import run_full_sync
+
             result = await run_full_sync(pool)
             logger.info("Manual Congress sync: %s", result)
         except Exception:
@@ -101,6 +102,7 @@ async def trigger_fec_sync():
     async def _run():
         try:
             from etl.fec_sync import run_full_sync
+
             result = await run_full_sync(pool)
             logger.info("Manual FEC sync: %s", result)
         except Exception:

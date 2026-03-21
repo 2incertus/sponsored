@@ -73,8 +73,10 @@ def test_alignment_map_coverage():
     """All four combinations are covered."""
     assert len(_ALIGNMENT_MAP) == 4
     expected_keys = {
-        ("support", "Yea"), ("support", "Nay"),
-        ("oppose", "Yea"), ("oppose", "Nay"),
+        ("support", "Yea"),
+        ("support", "Nay"),
+        ("oppose", "Yea"),
+        ("oppose", "Nay"),
     }
     assert set(_ALIGNMENT_MAP.keys()) == expected_keys
 

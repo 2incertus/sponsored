@@ -26,9 +26,7 @@ async def leaderboard(
     """Ranked leaderboard of legislators by Pay to Play score."""
     # Determine cycle
     if not cycle:
-        cycle = await fetchval(
-            "SELECT MAX(cycle) FROM legislator_scores"
-        )
+        cycle = await fetchval("SELECT MAX(cycle) FROM legislator_scores")
         if not cycle:
             return {"leaderboard": [], "total": 0, "cycle": None}
 
@@ -168,9 +166,7 @@ async def industry_recipients(
         limit,
     )
 
-    industry = await fetchrow(
-        "SELECT * FROM industries WHERE code = $1", code
-    )
+    industry = await fetchrow("SELECT * FROM industries WHERE code = $1", code)
 
     return {
         "industry": dict(industry) if industry else None,
@@ -191,23 +187,57 @@ async def price_per_voter(
 
     # State populations (2024 estimates, top states)
     STATE_POPS = {
-        "CA": 39_029_342, "TX": 30_503_301, "FL": 22_610_726,
-        "NY": 19_677_151, "PA": 12_972_008, "IL": 12_582_032,
-        "OH": 11_756_058, "GA": 10_912_876, "NC": 10_698_973,
-        "MI": 10_037_261, "NJ": 9_261_699, "VA": 8_683_619,
-        "WA": 7_785_786, "AZ": 7_359_197, "MA": 7_001_399,
-        "TN": 7_051_339, "IN": 6_833_037, "MD": 6_164_660,
-        "MO": 6_177_957, "WI": 5_892_539, "CO": 5_839_926,
-        "MN": 5_717_184, "SC": 5_282_634, "AL": 5_074_296,
-        "LA": 4_590_241, "KY": 4_512_310, "OR": 4_240_137,
-        "OK": 4_019_800, "CT": 3_626_205, "UT": 3_380_800,
-        "IA": 3_200_517, "NV": 3_177_772, "AR": 3_045_637,
-        "MS": 2_940_057, "KS": 2_937_150, "NM": 2_113_344,
-        "NE": 1_967_923, "ID": 1_939_033, "WV": 1_775_156,
-        "HI": 1_440_196, "NH": 1_395_231, "ME": 1_385_340,
-        "MT": 1_122_867, "RI": 1_093_734, "DE": 1_018_396,
-        "SD": 909_824, "ND": 779_261, "AK": 733_583,
-        "DC": 671_803, "VT": 647_064, "WY": 576_851,
+        "CA": 39_029_342,
+        "TX": 30_503_301,
+        "FL": 22_610_726,
+        "NY": 19_677_151,
+        "PA": 12_972_008,
+        "IL": 12_582_032,
+        "OH": 11_756_058,
+        "GA": 10_912_876,
+        "NC": 10_698_973,
+        "MI": 10_037_261,
+        "NJ": 9_261_699,
+        "VA": 8_683_619,
+        "WA": 7_785_786,
+        "AZ": 7_359_197,
+        "MA": 7_001_399,
+        "TN": 7_051_339,
+        "IN": 6_833_037,
+        "MD": 6_164_660,
+        "MO": 6_177_957,
+        "WI": 5_892_539,
+        "CO": 5_839_926,
+        "MN": 5_717_184,
+        "SC": 5_282_634,
+        "AL": 5_074_296,
+        "LA": 4_590_241,
+        "KY": 4_512_310,
+        "OR": 4_240_137,
+        "OK": 4_019_800,
+        "CT": 3_626_205,
+        "UT": 3_380_800,
+        "IA": 3_200_517,
+        "NV": 3_177_772,
+        "AR": 3_045_637,
+        "MS": 2_940_057,
+        "KS": 2_937_150,
+        "NM": 2_113_344,
+        "NE": 1_967_923,
+        "ID": 1_939_033,
+        "WV": 1_775_156,
+        "HI": 1_440_196,
+        "NH": 1_395_231,
+        "ME": 1_385_340,
+        "MT": 1_122_867,
+        "RI": 1_093_734,
+        "DE": 1_018_396,
+        "SD": 909_824,
+        "ND": 779_261,
+        "AK": 733_583,
+        "DC": 671_803,
+        "VT": 647_064,
+        "WY": 576_851,
     }
 
     legislator = await fetchrow(
@@ -257,13 +287,15 @@ async def price_per_voter(
     for row in rows:
         total = float(row["total"])
         per_person = round(total / population, 2)
-        results.append({
-            "industry": row["industry_name"],
-            "industry_code": row["industry_code"],
-            "total_contributions": total,
-            "population": population,
-            "per_person": per_person,
-        })
+        results.append(
+            {
+                "industry": row["industry_name"],
+                "industry_code": row["industry_code"],
+                "total_contributions": total,
+                "population": population,
+                "per_person": per_person,
+            }
+        )
 
     return {
         "legislator": {
@@ -325,12 +357,9 @@ async def receipt_card(bioguide_id: str):
             "district": legislator["district"],
             "chamber": legislator["chamber"],
             "line_items": [
-                {"industry": r["industry"], "amount": float(r["total"])}
-                for r in line_items
+                {"industry": r["industry"], "amount": float(r["total"])} for r in line_items
             ],
             "total": total,
-            "pay_to_play_score": (
-                float(score["weighted_alignment_pct"]) if score else None
-            ),
+            "pay_to_play_score": (float(score["weighted_alignment_pct"]) if score else None),
         },
     }

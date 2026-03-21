@@ -1,6 +1,5 @@
 """Tests for OpenFEC API sync module."""
 
-
 from etl.fec_sync import _classify_contribution, _safe_date, _safe_decimal
 
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { scoreColor, formatMoney } from "@/lib/api";
+import { scoreColor } from "@/lib/api";
 
 // Placeholder quiz data -- will be populated from API when data is loaded
 const SAMPLE_QUESTIONS = [

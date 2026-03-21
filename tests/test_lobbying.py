@@ -1,6 +1,5 @@
 """Tests for lobbying data ETL module."""
 
-
 from etl.lobbying import parse_amount, parse_bill_reference
 
 

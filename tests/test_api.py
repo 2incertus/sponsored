@@ -1,7 +1,6 @@
 """Tests for FastAPI API endpoints."""
 
 
-
 def test_health_endpoint_format():
     """Test health endpoint response format."""
     # This is a unit test for the expected response structure
@@ -27,9 +26,7 @@ def test_receipt_card_format():
         "pay_to_play_score": 78.5,
     }
     assert len(receipt["line_items"]) == 2
-    assert receipt["total"] == sum(
-        item["amount"] for item in receipt["line_items"]
-    )
+    assert receipt["total"] == sum(item["amount"] for item in receipt["line_items"])
     assert 0 <= receipt["pay_to_play_score"] <= 100
 
 

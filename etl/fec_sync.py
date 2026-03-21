@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 # Rate limiter
 # ---------------------------------------------------------------------------
 
+
 class RateLimiter:
     """Sliding-window rate limiter for the OpenFEC API.
 
@@ -50,8 +51,7 @@ class RateLimiter:
                 sleep_for = self._timestamps[0] - cutoff
                 if sleep_for > 0:
                     logger.warning(
-                        "Rate limit approaching (%d/%d in window). "
-                        "Sleeping %.1f seconds.",
+                        "Rate limit approaching (%d/%d in window). Sleeping %.1f seconds.",
                         len(self._timestamps),
                         self.max_requests,
                         sleep_for,
@@ -79,6 +79,7 @@ _rate_limiter = RateLimiter()
 # FEC ID -> bioguide_id lookup cache
 # ---------------------------------------------------------------------------
 
+
 async def _build_fec_to_bioguide(pool: asyncpg.Pool) -> dict[str, str]:
     """Build a dict mapping each FEC candidate ID to its bioguide_id.
 
@@ -86,8 +87,7 @@ async def _build_fec_to_bioguide(pool: asyncpg.Pool) -> dict[str, str]:
     the array to create one mapping entry per FEC ID.
     """
     rows = await pool.fetch(
-        "SELECT bioguide_id, unnest(fec_ids) AS fec_id "
-        "FROM legislators WHERE fec_ids IS NOT NULL"
+        "SELECT bioguide_id, unnest(fec_ids) AS fec_id FROM legislators WHERE fec_ids IS NOT NULL"
     )
     lookup: dict[str, str] = {}
     for row in rows:
@@ -97,9 +97,11 @@ async def _build_fec_to_bioguide(pool: asyncpg.Pool) -> dict[str, str]:
     logger.info("Built FEC-to-bioguide lookup with %d entries", len(lookup))
     return lookup
 
+
 # ---------------------------------------------------------------------------
 # Incremental sync helpers
 # ---------------------------------------------------------------------------
+
 
 async def _get_last_sync_date(pool: asyncpg.Pool, source: str) -> date | None:
     """Return the completion timestamp of the most recent successful ETL run
@@ -118,8 +120,7 @@ async def _get_last_sync_date(pool: asyncpg.Pool, source: str) -> date | None:
 async def _record_etl_start(pool: asyncpg.Pool, source: str) -> int:
     """Insert a new etl_runs row with status='running'. Return the row id."""
     return await pool.fetchval(
-        "INSERT INTO etl_runs (source, status) "
-        "VALUES ($1, 'running') RETURNING id",
+        "INSERT INTO etl_runs (source, status) VALUES ($1, 'running') RETURNING id",
         source,
     )
 
@@ -140,6 +141,7 @@ async def _record_etl_finish(
         error,
         run_id,
     )
+
 
 # ---------------------------------------------------------------------------
 # Generic paginated fetcher (keyset pagination)
@@ -234,9 +236,11 @@ async def fetch_paginated(
         for key, value in last_indexes.items():
             page_params[key] = value
 
+
 # ---------------------------------------------------------------------------
 # Contribution type mapping
 # ---------------------------------------------------------------------------
+
 
 def _classify_contribution(record: dict) -> str:
     """Determine the contribution_type string from an API record."""
@@ -272,6 +276,7 @@ def _safe_date(value: Any) -> date | None:
         return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
     except (ValueError, TypeError):
         return None
+
 
 # ---------------------------------------------------------------------------
 # Schedule A: Contributions sync
@@ -360,9 +365,7 @@ async def sync_contributions(
                         skipped += 1
                         continue
 
-                    receipt_date = _safe_date(
-                        record.get("contribution_receipt_date")
-                    )
+                    receipt_date = _safe_date(record.get("contribution_receipt_date"))
                     candidate_id = record.get("candidate_id") or ""
                     committee_id = record.get("committee_id") or ""
                     bioguide_id = fec_to_bioguide.get(candidate_id)
@@ -420,6 +423,7 @@ async def sync_contributions(
     }
     logger.info("Schedule A sync complete: %s", stats)
     return stats
+
 
 # ---------------------------------------------------------------------------
 # Schedule E: Independent expenditures sync
@@ -524,9 +528,7 @@ async def sync_independent_expenditures(
                     bioguide_id = fec_to_bioguide.get(candidate_id)
 
                     # support_oppose_indicator: 'S' = support, 'O' = oppose
-                    so_indicator = (
-                        record.get("support_oppose_indicator") or ""
-                    ).upper()
+                    so_indicator = (record.get("support_oppose_indicator") or "").upper()
                     if so_indicator not in ("S", "O"):
                         so_indicator = None
 
@@ -581,9 +583,11 @@ async def sync_independent_expenditures(
     logger.info("Schedule E sync complete: %s", stats)
     return stats
 
+
 # ---------------------------------------------------------------------------
 # Full sync orchestrator
 # ---------------------------------------------------------------------------
+
 
 async def run_full_sync(
     pool: asyncpg.Pool,
@@ -622,9 +626,7 @@ async def run_full_sync(
         try:
             contrib_stats = await sync_contributions(pool, cycle)
             cycle_stats["schedule_a"] = contrib_stats
-            all_stats["totals"]["contributions_inserted"] += contrib_stats[
-                "records_inserted"
-            ]
+            all_stats["totals"]["contributions_inserted"] += contrib_stats["records_inserted"]
             all_stats["totals"]["errors"] += contrib_stats["errors"]
         except Exception:
             logger.exception("Schedule A sync failed for cycle %d", cycle)
@@ -634,9 +636,7 @@ async def run_full_sync(
         try:
             ie_stats = await sync_independent_expenditures(pool, cycle)
             cycle_stats["schedule_e"] = ie_stats
-            all_stats["totals"]["expenditures_inserted"] += ie_stats[
-                "records_inserted"
-            ]
+            all_stats["totals"]["expenditures_inserted"] += ie_stats["records_inserted"]
             all_stats["totals"]["errors"] += ie_stats["errors"]
         except Exception:
             logger.exception("Schedule E sync failed for cycle %d", cycle)

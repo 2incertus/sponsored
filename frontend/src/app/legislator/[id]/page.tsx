@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
   formatMoney,
-  partyColor,
   partyBg,
   scoreColor,
 } from "@/lib/api";
@@ -102,8 +101,6 @@ export default function LegislatorPage() {
   }
 
   const { legislator: leg, scores, industry_scores, top_contributors, recent_votes } = data;
-  const partyLetter =
-    leg.party === "Republican" ? "R" : leg.party === "Democrat" ? "D" : "I";
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-12">

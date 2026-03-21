@@ -205,15 +205,17 @@ async def compute_legislator_score(
             if not lobbied_rows:
                 # Industry gave money but didn't lobby on specific bills --
                 # record the contribution but no alignment data
-                result["industry_scores"].append({
-                    "industry_code": industry_code,
-                    "industry_name": industry_name,
-                    "total_contributions": contribution_amount,
-                    "relevant_votes": 0,
-                    "aligned_votes": 0,
-                    "alignment_pct": Decimal("0.00"),
-                    "confidence": "low",
-                })
+                result["industry_scores"].append(
+                    {
+                        "industry_code": industry_code,
+                        "industry_name": industry_name,
+                        "total_contributions": contribution_amount,
+                        "relevant_votes": 0,
+                        "aligned_votes": 0,
+                        "alignment_pct": Decimal("0.00"),
+                        "confidence": "low",
+                    }
+                )
                 continue
 
             # Build bill->position map (if multiple filings for same bill,
@@ -262,15 +264,17 @@ async def compute_legislator_score(
                 total_weighted_alignment += alignment_pct * contribution_amount
                 total_weight += contribution_amount
 
-            result["industry_scores"].append({
-                "industry_code": industry_code,
-                "industry_name": industry_name,
-                "total_contributions": contribution_amount,
-                "relevant_votes": relevant,
-                "aligned_votes": aligned,
-                "alignment_pct": alignment_pct,
-                "confidence": confidence,
-            })
+            result["industry_scores"].append(
+                {
+                    "industry_code": industry_code,
+                    "industry_name": industry_name,
+                    "total_contributions": contribution_amount,
+                    "relevant_votes": relevant,
+                    "aligned_votes": aligned,
+                    "alignment_pct": alignment_pct,
+                    "confidence": confidence,
+                }
+            )
 
         # Compute overall scores
         result["total_contributions"] = grand_contributions
@@ -383,11 +387,13 @@ async def calculate_scores(pool: asyncpg.Pool, cycle: int = 2024) -> dict:
         bioguide_id = leg_row["bioguide_id"]
         try:
             score = await compute_legislator_score(pool, bioguide_id, cycle)
-            all_scores.append({
-                "score": score,
-                "party": leg_row["party"],
-                "state": leg_row["state"],
-            })
+            all_scores.append(
+                {
+                    "score": score,
+                    "party": leg_row["party"],
+                    "state": leg_row["state"],
+                }
+            )
             stats["legislators_processed"] += 1
 
             if score["total_relevant_votes"] > 0:
@@ -508,18 +514,20 @@ async def _persist_legislator_scores(
         score = entry["score"]
         bid = score["bioguide_id"]
         party = entry["party"]
-        rows.append((
-            bid,
-            cycle,
-            score["overall_alignment_pct"],
-            score["weighted_alignment_pct"],
-            score["total_contributions"],
-            json.dumps(score["top_industries"]),
-            overall_ranks.get(bid, 0),
-            party_ranks.get(bid, 0),
-            state_ranks.get(bid, 0),
-            Decimal(str(party_baselines.get(party, 0.0))),
-        ))
+        rows.append(
+            (
+                bid,
+                cycle,
+                score["overall_alignment_pct"],
+                score["weighted_alignment_pct"],
+                score["total_contributions"],
+                json.dumps(score["top_industries"]),
+                overall_ranks.get(bid, 0),
+                party_ranks.get(bid, 0),
+                state_ranks.get(bid, 0),
+                Decimal(str(party_baselines.get(party, 0.0))),
+            )
+        )
 
     async with pool.acquire() as conn:
         batch_size = 500
@@ -537,13 +545,9 @@ async def _persist_legislator_scores(
                     try:
                         await conn.execute(UPSERT_LEGISLATOR_SCORE_SQL, *row)
                     except Exception:
-                        logger.exception(
-                            "Failed to upsert legislator score for %s", row[0]
-                        )
+                        logger.exception("Failed to upsert legislator score for %s", row[0])
 
-    logger.info(
-        "Persisted %d legislator scores for cycle %d", len(rows), cycle
-    )
+    logger.info("Persisted %d legislator scores for cycle %d", len(rows), cycle)
 
 
 async def generate_leaderboard(
@@ -601,26 +605,26 @@ async def generate_leaderboard(
         if top_industries:
             total_votes = sum(ind.get("votes", 0) for ind in top_industries)
 
-        leaderboard.append({
-            "bioguide_id": row["bioguide_id"],
-            "name": f"{row['first_name']} {row['last_name']}",
-            "party": row["party"],
-            "state": row["state"],
-            "chamber": row["chamber"],
-            "weighted_alignment_pct": float(row["weighted_alignment_pct"] or 0),
-            "overall_alignment_pct": float(row["overall_alignment_pct"] or 0),
-            "total_contributions": float(row["total_contributions"] or 0),
-            "top_industries": top_industries or [],
-            "rank_overall": row["rank_overall"],
-            "rank_in_party": row["rank_in_party"],
-            "rank_in_state": row["rank_in_state"],
-            "party_avg_alignment": float(row["party_avg_alignment"] or 0),
-            "confidence": _confidence_level(total_votes),
-        })
+        leaderboard.append(
+            {
+                "bioguide_id": row["bioguide_id"],
+                "name": f"{row['first_name']} {row['last_name']}",
+                "party": row["party"],
+                "state": row["state"],
+                "chamber": row["chamber"],
+                "weighted_alignment_pct": float(row["weighted_alignment_pct"] or 0),
+                "overall_alignment_pct": float(row["overall_alignment_pct"] or 0),
+                "total_contributions": float(row["total_contributions"] or 0),
+                "top_industries": top_industries or [],
+                "rank_overall": row["rank_overall"],
+                "rank_in_party": row["rank_in_party"],
+                "rank_in_state": row["rank_in_state"],
+                "party_avg_alignment": float(row["party_avg_alignment"] or 0),
+                "confidence": _confidence_level(total_votes),
+            }
+        )
 
-    logger.info(
-        "Generated leaderboard for cycle %d: %d legislators", cycle, len(leaderboard)
-    )
+    logger.info("Generated leaderboard for cycle %d: %d legislators", cycle, len(leaderboard))
     return leaderboard
 
 

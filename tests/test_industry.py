@@ -1,14 +1,11 @@
 """Tests for industry taxonomy loader."""
 
 
-
 def test_parse_crp_line():
     """Test parsing a single CRP category line."""
     from etl.industry import parse_crp_line
 
-    result = parse_crp_line(
-        "E1300|Oil & Gas|E01|E01|E|Energy & Natural Resources"
-    )
+    result = parse_crp_line("E1300|Oil & Gas|E01|E01|E|Energy & Natural Resources")
 
     assert result is not None
     assert result["code"] == "E1300"
@@ -22,9 +19,7 @@ def test_parse_crp_line_header():
     """Test that header line is skipped."""
     from etl.industry import parse_crp_line
 
-    result = parse_crp_line(
-        "Catcode|Catname|Catorder|Industry|Sector|SectorLong"
-    )
+    result = parse_crp_line("Catcode|Catname|Catorder|Industry|Sector|SectorLong")
     assert result is None
 
 
@@ -63,10 +58,20 @@ def test_build_industry_hierarchy():
     from etl.industry import build_industry_hierarchy
 
     records = [
-        {"code": "E1300", "name": "Oil & Gas", "sector": "E",
-         "sector_name": "Energy & Natural Resources", "parent_industry": "E01"},
-        {"code": "E1100", "name": "Alternative Energy", "sector": "E",
-         "sector_name": "Energy & Natural Resources", "parent_industry": "E11"},
+        {
+            "code": "E1300",
+            "name": "Oil & Gas",
+            "sector": "E",
+            "sector_name": "Energy & Natural Resources",
+            "parent_industry": "E01",
+        },
+        {
+            "code": "E1100",
+            "name": "Alternative Energy",
+            "sector": "E",
+            "sector_name": "Energy & Natural Resources",
+            "parent_industry": "E11",
+        },
     ]
 
     result = build_industry_hierarchy(records)

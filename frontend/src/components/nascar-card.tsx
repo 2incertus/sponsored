@@ -112,7 +112,6 @@ export function NascarCard({
 
   // Sort patches by amount descending
   const sortedPatches = [...patches].sort((a, b) => b.amount - a.amount);
-  const maxAmount = sortedPatches[0]?.amount || 1;
 
   useEffect(() => {
     if (!svgRef.current || sortedPatches.length === 0) return;

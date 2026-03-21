@@ -6,7 +6,9 @@ import os
 import pytest
 
 # Set test env vars before any app imports
-os.environ["DATABASE_URL"] = "postgresql://sponsored:sponsored_pwd_change_me@localhost:5433/sponsored_test"
+os.environ["DATABASE_URL"] = (
+    "postgresql://sponsored:sponsored_pwd_change_me@localhost:5433/sponsored_test"
+)
 os.environ["FEC_API_KEY"] = "DEMO_KEY"
 os.environ["CONGRESS_API_KEY"] = "DEMO_KEY"
 os.environ["DATA_DIR"] = "/tmp/sponsored-test"
