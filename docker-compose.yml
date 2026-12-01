@@ -12,7 +12,7 @@ services:
       - /srv/appdata/sponsored/pgdata:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     networks:
       - sponsored
     deploy:
@@ -29,6 +29,7 @@ services:
   sponsored:
     build: .
     container_name: sponsored
+    init: true
     restart: unless-stopped
     ports:
       - "8940:8940"
@@ -58,6 +59,7 @@ services:
   sponsored-web:
     build: ./frontend
     container_name: sponsored-web
+    init: true
     restart: unless-stopped
     ports:
       - "8941:3000"
